@@ -1,0 +1,1914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopKit — Shopping & Meal Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #07070f;
+  --surface: #0e0e1c;
+  --surface-2: #161626;
+  --surface-3: #1e1e32;
+  --border: rgba(120,120,200,0.1);
+  --border-2: rgba(120,120,200,0.22);
+  --text: #e4e4f2;
+  --text-2: #8888aa;
+  --text-3: #44446a;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-lg: 16px;
+}
+
+html, body { height: 100%; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Subtle dot background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(120,120,200,0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ======================== SIDEBAR ======================== */
+.sidebar {
+  width: 256px;
+  min-width: 256px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  z-index: 10;
+}
+
+.sidebar-header {
+  padding: 22px 20px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.app-logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #22d3a5 0%, #4da6ff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+
+.app-tagline {
+  font-size: 10px;
+  color: var(--text-3);
+  margin-top: 3px;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px;
+}
+
+.nav-section {
+  padding: 14px 10px 4px;
+}
+
+.nav-section-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--text-3);
+  text-transform: uppercase;
+  padding: 0 10px;
+  margin-bottom: 4px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-2);
+  position: relative;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.nav-item:hover { background: var(--surface-2); color: var(--text); }
+.nav-item.active { background: var(--surface-3); color: var(--text); }
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 50%;
+  transform: translateY(-50%);
+  width: 3px; height: 55%;
+  border-radius: 0 3px 3px 0;
+}
+
+.nav-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 20px;
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+
+.add-module-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer; font-size: 12px;
+  color: var(--text-3);
+  border: 1px dashed var(--border-2);
+  background: none;
+  width: calc(100% - 20px);
+  margin: 4px 10px;
+  transition: all 0.15s;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.add-module-btn:hover { color: var(--text-2); border-color: rgba(120,120,200,0.5); background: var(--surface-2); }
+
+.sidebar-spacer { flex: 1; }
+
+/* ======================== MAIN ======================== */
+.main-content {
+  flex: 1; overflow-y: auto; overflow-x: hidden;
+  display: flex; flex-direction: column;
+  position: relative; z-index: 1;
+}
+
+.view {
+  display: none; flex: 1; padding: 32px 36px;
+  animation: fadeUp 0.2s ease;
+}
+.view.active { display: block; }
+
+.shopping-mode-view {
+  display: none; flex: 1; flex-direction: column;
+}
+.shopping-mode-view.active { display: flex; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ======================== PAGE HEADERS ======================== */
+.page-header {
+  display: flex; align-items: flex-start;
+  justify-content: space-between; margin-bottom: 28px;
+  gap: 16px; flex-wrap: wrap;
+}
+
+.page-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 28px; font-weight: 800; line-height: 1.1; letter-spacing: -0.5px;
+}
+.page-subtitle { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+.page-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+.gradient-text {
+  background: linear-gradient(135deg, #22d3a5, #4da6ff);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+
+/* ======================== BUTTONS ======================== */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 16px; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  border: none; transition: all 0.15s ease;
+  font-family: 'DM Sans', sans-serif; white-space: nowrap;
+}
+.btn-primary { background: linear-gradient(135deg, #22d3a5, #4da6ff); color: #000; }
+.btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+.btn-secondary { background: var(--surface-3); color: var(--text); border: 1px solid var(--border-2); }
+.btn-secondary:hover { background: var(--surface-2); }
+.btn-danger { background: rgba(255,77,109,0.12); color: #ff4d6d; border: 1px solid rgba(255,77,109,0.3); }
+.btn-danger:hover { background: rgba(255,77,109,0.22); }
+.btn-ghost { background: none; color: var(--text-2); padding: 8px; }
+.btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+
+/* ======================== DASHBOARD ======================== */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px; margin-bottom: 28px;
+}
+
+.module-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px;
+  cursor: pointer; transition: all 0.2s ease;
+  position: relative; overflow: hidden;
+}
+.module-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0;
+  height: 3px; background: var(--module-color, #22d3a5);
+}
+.module-card:hover { border-color: var(--border-2); transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,0.35); }
+
+.module-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.module-card-icon {
+  font-size: 18px; width: 38px; height: 38px;
+  background: var(--surface-2); border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+}
+.module-card-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; }
+.module-card-count { font-size: 30px; font-weight: 800; font-family: 'Syne', sans-serif; color: var(--module-color); line-height: 1; }
+.module-card-label { font-size: 11px; color: var(--text-2); margin-top: 3px; }
+
+.dash-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+.section-title {
+  font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
+  margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+}
+
+.activity-list { display: flex; flex-direction: column; gap: 7px; }
+
+.activity-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 14px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); font-size: 13px;
+}
+.activity-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.activity-meta { margin-left: auto; font-size: 10px; color: var(--text-3); font-family: 'JetBrains Mono', monospace; }
+
+/* ======================== LISTS VIEW ======================== */
+.module-tabs { display: flex; gap: 6px; margin-bottom: 20px; flex-wrap: wrap; }
+
+.module-tab {
+  padding: 7px 15px; border-radius: 100px; font-size: 13px; font-weight: 600;
+  cursor: pointer; border: 1px solid var(--border-2);
+  background: var(--surface); color: var(--text-2); transition: all 0.15s;
+  display: flex; align-items: center; gap: 5px;
+}
+.module-tab:hover { color: var(--text); }
+.module-tab.active { background: var(--module-color); color: #000; border-color: transparent; }
+
+.add-item-form {
+  display: flex; gap: 8px; margin-bottom: 18px;
+  background: var(--surface); border: 1px solid var(--border-2);
+  border-radius: var(--radius); padding: 12px; flex-wrap: wrap;
+  align-items: center;
+}
+
+.add-item-form input, .add-item-form select {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px 12px;
+  color: var(--text); font-size: 13px;
+  font-family: 'DM Sans', sans-serif; outline: none;
+  transition: border-color 0.15s;
+}
+.add-item-form input:focus, .add-item-form select:focus { border-color: rgba(120,120,200,0.5); }
+.add-item-form input::placeholder { color: var(--text-3); }
+.add-item-form select option { background: var(--surface-2); }
+
+#new-item-name { flex: 1; min-width: 160px; }
+#new-item-qty  { width: 76px; }
+#new-item-unit { width: 96px; }
+#new-item-note { flex: 1; min-width: 140px; }
+
+.search-bar {
+  width: 100%; max-width: 400px; margin-bottom: 16px;
+  background: var(--surface); border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm); padding: 9px 14px;
+  color: var(--text); font-size: 13px;
+  font-family: 'DM Sans', sans-serif; outline: none;
+  transition: border-color 0.15s;
+}
+.search-bar:focus { border-color: rgba(120,120,200,0.5); }
+.search-bar::placeholder { color: var(--text-3); }
+
+/* Shopping list items */
+.shopping-list { display: flex; flex-direction: column; gap: 5px; }
+
+.list-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 14px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); transition: all 0.18s ease;
+}
+.list-item:hover { border-color: var(--border-2); }
+.list-item.checked { opacity: 0.42; }
+.list-item.checked .item-name { text-decoration: line-through; }
+
+.item-checkbox {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid var(--border-2); cursor: pointer; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.18s ease; background: none;
+  color: transparent; font-size: 11px; font-weight: 700;
+}
+.item-checkbox:hover { border-color: var(--module-color, #22d3a5); }
+.list-item.checked .item-checkbox {
+  background: var(--module-color, #22d3a5);
+  border-color: var(--module-color, #22d3a5);
+  color: #000;
+}
+
+.item-info { flex: 1; min-width: 0; }
+.item-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-meta { font-size: 10px; color: var(--text-2); font-family: 'JetBrains Mono', monospace; margin-top: 2px; }
+.item-note { font-size: 11px; color: var(--text-3); margin-top: 1px; font-style: italic; }
+
+.item-actions { display: flex; gap: 3px; opacity: 0; transition: opacity 0.15s; }
+.list-item:hover .item-actions { opacity: 1; }
+
+.item-action-btn {
+  width: 27px; height: 27px; border-radius: 6px; border: none;
+  background: none; color: var(--text-3); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; transition: all 0.1s;
+}
+.item-action-btn:hover { background: var(--surface-2); color: var(--text); }
+.item-action-btn.del:hover { background: rgba(255,77,109,0.15); color: #ff4d6d; }
+
+.checked-divider {
+  display: flex; align-items: center; gap: 10px;
+  margin: 14px 0 6px; font-size: 11px; color: var(--text-3);
+}
+.checked-divider::before, .checked-divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+.empty-state {
+  text-align: center; padding: 48px 20px; color: var(--text-2);
+}
+.empty-state-icon { font-size: 36px; margin-bottom: 12px; opacity: 0.5; }
+.empty-state h3 { font-family: 'Syne', sans-serif; font-size: 16px; margin-bottom: 6px; }
+.empty-state p { font-size: 13px; color: var(--text-3); }
+
+/* ======================== SHOPPING MODE ======================== */
+.sm-header {
+  padding: 20px 28px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 16px;
+  background: var(--surface); flex-wrap: wrap;
+}
+.sm-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; }
+.sm-progress-wrap { flex: 1; max-width: 280px; }
+.sm-progress-bar { height: 5px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }
+.sm-progress-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #22d3a5, #4da6ff); transition: width 0.4s ease; }
+.sm-progress-label { font-size: 10px; color: var(--text-2); margin-top: 4px; font-family: 'JetBrains Mono', monospace; }
+
+.sm-list { flex: 1; overflow-y: auto; padding: 18px 28px; display: flex; flex-direction: column; gap: 7px; }
+
+.sm-item {
+  display: flex; align-items: center; gap: 16px;
+  padding: 15px 20px;
+  background: var(--surface); border: 2px solid var(--border);
+  border-radius: var(--radius-lg); cursor: pointer;
+  transition: all 0.18s ease; user-select: none;
+}
+.sm-item:hover { border-color: var(--border-2); }
+.sm-item.checked { opacity: 0.38; background: var(--surface-2); }
+.sm-item.checked .sm-item-name { text-decoration: line-through; }
+
+.sm-checkbox {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 2px solid var(--border-2); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.18s; font-size: 16px; color: transparent;
+}
+.sm-item.checked .sm-checkbox { background: var(--module-color); border-color: var(--module-color); color: #000; }
+
+.sm-item-name { font-size: 18px; font-weight: 600; font-family: 'Syne', sans-serif; }
+.sm-item-meta { font-size: 12px; color: var(--text-2); font-family: 'JetBrains Mono', monospace; }
+.sm-item-note { font-size: 11px; color: var(--text-3); font-style: italic; margin-top: 2px; }
+
+.sm-footer {
+  padding: 18px 28px; border-top: 1px solid var(--border);
+  display: flex; gap: 10px; justify-content: flex-end;
+  background: var(--surface);
+}
+
+/* ======================== RECIPES ======================== */
+.recipes-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px;
+}
+
+.recipe-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px;
+  cursor: pointer; transition: all 0.2s;
+}
+.recipe-card:hover { border-color: var(--border-2); transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,0.35); }
+
+.recipe-card-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+.recipe-card-meta {
+  font-size: 11px; color: var(--text-2); display: flex; gap: 12px;
+  margin-bottom: 10px; font-family: 'JetBrains Mono', monospace;
+}
+.recipe-card-ingredients { font-size: 12px; color: var(--text-3); line-height: 1.6; }
+.recipe-card-actions {
+  display: flex; gap: 6px; margin-top: 14px;
+  padding-top: 12px; border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+/* ======================== MEAL PLANNER ======================== */
+.week-nav { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+.week-label {
+  font-family: 'JetBrains Mono', monospace; font-size: 13px;
+  color: var(--text-2); min-width: 210px; text-align: center;
+}
+
+.meal-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 22px;
+}
+
+.meal-day {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px; min-height: 130px;
+  display: flex; flex-direction: column;
+}
+.meal-day.today { border-color: rgba(34,211,165,0.35); background: rgba(34,211,165,0.04); }
+
+.meal-day-label {
+  font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
+  color: var(--text-3); text-transform: uppercase;
+  margin-bottom: 4px; font-family: 'JetBrains Mono', monospace;
+}
+.meal-day-date {
+  font-size: 20px; font-weight: 800; font-family: 'Syne', sans-serif;
+  margin-bottom: 10px;
+}
+.meal-day.today .meal-day-date { color: #22d3a5; }
+.meal-slot { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+
+.meal-assigned {
+  background: var(--surface-3); border-radius: 7px;
+  padding: 7px 9px; font-size: 11px; font-weight: 600;
+  cursor: pointer; transition: all 0.15s; position: relative; line-height: 1.4;
+}
+.meal-assigned:hover { background: var(--surface-2); }
+.meal-assigned-remove {
+  position: absolute; top: 3px; right: 3px;
+  width: 15px; height: 15px; border-radius: 50%;
+  background: rgba(255,77,109,0.2); color: #ff4d6d;
+  border: none; cursor: pointer; font-size: 9px;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity 0.15s;
+}
+.meal-assigned:hover .meal-assigned-remove { opacity: 1; }
+
+.meal-add-btn {
+  border: 1px dashed var(--border-2); border-radius: 7px;
+  padding: 7px; font-size: 11px; color: var(--text-3);
+  cursor: pointer; background: none; transition: all 0.15s;
+  text-align: center; width: 100%; font-family: 'DM Sans', sans-serif;
+}
+.meal-add-btn:hover { color: var(--text-2); border-color: rgba(120,120,200,0.45); background: var(--surface-2); }
+
+.meal-history-item {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 14px 18px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); margin-bottom: 7px;
+}
+
+/* View sub-tabs */
+.view-tabs {
+  display: flex; gap: 2px; background: var(--surface-2);
+  padding: 4px; border-radius: var(--radius); width: fit-content; margin-bottom: 22px;
+}
+.view-tab {
+  padding: 8px 18px; border-radius: var(--radius-sm); font-size: 13px;
+  font-weight: 600; cursor: pointer; color: var(--text-2);
+  transition: all 0.15s; border: none; background: none; font-family: 'DM Sans', sans-serif;
+}
+.view-tab.active { background: var(--surface-3); color: var(--text); }
+
+/* ======================== HISTORY ======================== */
+.stats-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
+.stat-chip {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 18px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.stat-value { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; }
+.stat-label { font-size: 11px; color: var(--text-2); }
+
+.history-filters { display: flex; gap: 7px; margin-bottom: 18px; flex-wrap: wrap; }
+.filter-chip {
+  padding: 6px 13px; border-radius: 100px; font-size: 12px; font-weight: 600;
+  cursor: pointer; border: 1px solid var(--border-2);
+  background: var(--surface); color: var(--text-2); transition: all 0.15s;
+}
+.filter-chip:hover { color: var(--text); }
+.filter-chip.active { background: var(--surface-3); color: var(--text); }
+
+.history-entry {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); margin-bottom: 10px; overflow: hidden;
+}
+.history-entry-header {
+  padding: 13px 18px; display: flex; align-items: center; gap: 12px;
+  cursor: pointer; transition: background 0.15s;
+}
+.history-entry-header:hover { background: var(--surface-2); }
+
+.history-module-tag {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+  padding: 3px 9px; border-radius: 5px; text-transform: uppercase;
+  white-space: nowrap;
+}
+.history-date { font-size: 11px; color: var(--text-2); font-family: 'JetBrains Mono', monospace; }
+.history-count { margin-left: auto; font-size: 11px; color: var(--text-3); font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+
+.history-entry-body { display: none; padding: 0 18px 14px; border-top: 1px solid var(--border); }
+.history-entry-body.open { display: block; }
+.history-items-grid { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 12px; }
+.history-item-chip {
+  font-size: 11px; padding: 3px 10px;
+  background: var(--surface-2); border-radius: 100px;
+  color: var(--text-2); font-family: 'JetBrains Mono', monospace;
+}
+
+/* ======================== MODALS ======================== */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.72); backdrop-filter: blur(5px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000; padding: 20px;
+  animation: fadeUp 0.15s ease;
+}
+
+.modal {
+  background: var(--surface); border: 1px solid var(--border-2);
+  border-radius: var(--radius-lg); padding: 28px;
+  width: 100%; max-width: 500px;
+  max-height: 85vh; overflow-y: auto;
+  box-shadow: 0 28px 70px rgba(0,0,0,0.55);
+}
+.modal-lg { max-width: 660px; }
+
+.modal-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; margin-bottom: 20px; }
+
+.form-group { margin-bottom: 14px; }
+.form-label { display: block; font-size: 11px; font-weight: 700; color: var(--text-2); margin-bottom: 6px; letter-spacing: 0.8px; text-transform: uppercase; }
+
+.form-input {
+  width: 100%; background: var(--surface-2); border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm); padding: 10px 14px;
+  color: var(--text); font-size: 14px; font-family: 'DM Sans', sans-serif;
+  outline: none; transition: border-color 0.15s;
+}
+.form-input:focus { border-color: rgba(120,120,200,0.6); }
+.form-input::placeholder { color: var(--text-3); }
+.form-input option { background: var(--surface-2); }
+
+textarea.form-input { resize: vertical; }
+
+.form-row { display: flex; gap: 12px; }
+.form-row .form-group { flex: 1; }
+.form-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+/* Color/Icon pickers */
+.color-grid { display: flex; gap: 9px; flex-wrap: wrap; }
+.color-swatch {
+  width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+  border: 3px solid transparent; transition: all 0.15s;
+}
+.color-swatch.selected, .color-swatch:hover { border-color: rgba(255,255,255,0.8); transform: scale(1.12); }
+
+.icon-grid { display: flex; gap: 7px; flex-wrap: wrap; }
+.icon-option {
+  width: 36px; height: 36px; border-radius: var(--radius-sm);
+  background: var(--surface-3); border: 2px solid transparent;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; cursor: pointer; transition: all 0.15s;
+}
+.icon-option:hover, .icon-option.selected { border-color: rgba(255,255,255,0.6); background: var(--surface-2); }
+
+/* Ingredients editor */
+.ingredients-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
+
+.ingredient-row { display: flex; gap: 7px; align-items: center; }
+.ingredient-row input {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px 10px;
+  color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none;
+}
+.ingredient-row input:focus { border-color: rgba(120,120,200,0.5); }
+.ingredient-row input::placeholder { color: var(--text-3); }
+.ing-name { flex: 2; }
+.ing-qty  { width: 72px !important; }
+.ing-unit { width: 80px !important; }
+
+/* Recipe detail */
+.recipe-ingredients-view { display: flex; flex-direction: column; gap: 5px; margin: 12px 0; }
+.recipe-ing-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px; background: var(--surface-2);
+  border-radius: var(--radius-sm); font-size: 13px;
+}
+.recipe-ing-qty { font-family: 'JetBrains Mono', monospace; color: var(--text-2); min-width: 80px; }
+
+.add-to-list-controls {
+  background: var(--surface-2); border-radius: var(--radius); padding: 14px; margin-top: 14px;
+}
+
+/* ======================== TOAST ======================== */
+.toast-container {
+  position: fixed; bottom: 22px; right: 22px;
+  display: flex; flex-direction: column; gap: 8px; z-index: 2000;
+}
+.toast {
+  background: var(--surface-3); border: 1px solid var(--border-2);
+  border-radius: var(--radius); padding: 11px 18px; font-size: 13px;
+  display: flex; align-items: center; gap: 8px;
+  animation: slideIn 0.22s ease; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+}
+@keyframes slideIn {
+  from { transform: translateX(110%); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+.toast-success { border-color: rgba(34,211,165,0.4); }
+.toast-error   { border-color: rgba(255,77,109,0.4); }
+.toast-info    { border-color: rgba(77,166,255,0.4); }
+
+/* ======================== SCROLLBAR ======================== */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-2); }
+
+/* ======================== MOBILE NAV ======================== */
+.mobile-nav {
+  display: none; background: var(--surface);
+  border-top: 1px solid var(--border);
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+}
+.mobile-nav-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  gap: 3px; padding: 10px 4px; cursor: pointer; font-size: 9.5px;
+  color: var(--text-3); border: none; background: none;
+  transition: color 0.15s; font-family: 'DM Sans', sans-serif; font-weight: 600;
+}
+.mobile-nav-item.active { color: #22d3a5; }
+.mobile-nav-icon { font-size: 19px; }
+
+/* ======================== RESPONSIVE ======================== */
+@media (max-width: 820px) {
+  .sidebar { display: none; }
+  .view { padding: 20px 16px 80px; }
+  .shopping-mode-view .sm-header { padding: 16px; }
+  .shopping-mode-view .sm-list { padding: 14px 16px; }
+  .shopping-mode-view .sm-footer { padding: 14px 16px; }
+  .mobile-nav { display: flex; }
+  .meal-grid { grid-template-columns: repeat(2, 1fr); }
+  .dash-bottom { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 500px) {
+  .meal-grid { grid-template-columns: 1fr; }
+  .recipes-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================== SIDEBAR ============================== -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="app-logo">ShopKit</div>
+    <div class="app-tagline">// shop · plan · cook</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Overview</div>
+    <button class="nav-item active" onclick="navigate('dashboard')" id="nav-dashboard">
+      <span class="nav-icon">◉</span> Dashboard
+    </button>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Shopping Lists</div>
+    <div id="module-nav-items"></div>
+    <button class="add-module-btn" onclick="openAddModuleModal()">＋ New Module</button>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Meals</div>
+    <button class="nav-item" onclick="navigate('recipes')" id="nav-recipes">
+      <span class="nav-icon">🍳</span> Recipes
+    </button>
+    <button class="nav-item" onclick="navigate('meal-planner')" id="nav-meal-planner">
+      <span class="nav-icon">📅</span> Meal Planner
+    </button>
+  </div>
+
+  <div class="sidebar-spacer"></div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Data</div>
+    <button class="nav-item" onclick="navigate('history')" id="nav-history">
+      <span class="nav-icon">🕐</span> History
+    </button>
+    <button class="nav-item" onclick="exportData()">
+      <span class="nav-icon">↓</span> Export Data
+    </button>
+  </div>
+  <div style="height:16px;"></div>
+</nav>
+
+<!-- ============================== MAIN CONTENT ============================== -->
+<main class="main-content">
+
+  <!-- DASHBOARD -->
+  <section class="view active" id="view-dashboard">
+    <div class="page-header">
+      <div>
+        <div class="page-title gradient-text">Dashboard</div>
+        <div class="page-subtitle" id="dash-subtitle">Your shopping hub</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-primary" onclick="navigate('lists')">＋ Add Item</button>
+      </div>
+    </div>
+    <div id="dash-module-cards" class="dashboard-grid"></div>
+    <div class="dash-bottom">
+      <div>
+        <div class="section-title">🕐 Recent Trips</div>
+        <div id="dash-activity" class="activity-list"></div>
+      </div>
+      <div>
+        <div class="section-title">📅 This Week's Meals</div>
+        <div id="dash-meals" class="activity-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LISTS -->
+  <section class="view" id="view-lists">
+    <div class="page-header">
+      <div>
+        <div class="page-title" id="list-view-title">Shopping Lists</div>
+        <div class="page-subtitle" id="list-view-subtitle"></div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="clearCheckedItems()">✓ Clear Checked</button>
+        <button class="btn btn-primary" onclick="startShoppingMode()">🛒 Shop Mode</button>
+      </div>
+    </div>
+    <div class="module-tabs" id="module-tabs"></div>
+    <div class="add-item-form" id="add-item-form">
+      <input type="text" id="new-item-name" placeholder="Add item…">
+      <input type="text" id="new-item-qty" placeholder="Qty">
+      <select id="new-item-unit">
+        <option value="">unit</option>
+        <option>pcs</option><option>kg</option><option>g</option>
+        <option>lbs</option><option>oz</option><option>L</option>
+        <option>ml</option><option>cups</option><option>tbsp</option>
+        <option>tsp</option><option>pack</option><option>box</option>
+        <option>can</option><option>bottle</option><option>bag</option>
+      </select>
+      <input type="text" id="new-item-note" placeholder="Note (optional)">
+      <button class="btn btn-primary" onclick="addItem()">Add</button>
+    </div>
+    <input type="text" class="search-bar" id="list-search" placeholder="🔍  Search items…" oninput="renderList()">
+    <div id="shopping-list-container" class="shopping-list"></div>
+  </section>
+
+  <!-- SHOPPING MODE -->
+  <section class="shopping-mode-view" id="view-shopping-mode">
+    <div class="sm-header">
+      <button class="btn btn-secondary btn-sm" onclick="exitShoppingMode()">← Back</button>
+      <div class="sm-title" id="sm-module-name">Shopping</div>
+      <div class="sm-progress-wrap">
+        <div class="sm-progress-bar"><div class="sm-progress-fill" id="sm-progress-fill" style="width:0%"></div></div>
+        <div class="sm-progress-label" id="sm-progress-label">0 of 0</div>
+      </div>
+    </div>
+    <div class="sm-list" id="sm-list"></div>
+    <div class="sm-footer">
+      <button class="btn btn-secondary" onclick="exitShoppingMode()">Cancel</button>
+      <button class="btn btn-primary" onclick="finishShopping()">✓ Done Shopping</button>
+    </div>
+  </section>
+
+  <!-- RECIPES -->
+  <section class="view" id="view-recipes">
+    <div class="page-header">
+      <div>
+        <div class="page-title gradient-text">Recipes</div>
+        <div class="page-subtitle" id="recipes-label">Your saved recipes</div>
+      </div>
+      <div class="page-actions">
+        <input type="text" class="search-bar" id="recipe-search" placeholder="🔍  Search…" oninput="renderRecipes()" style="margin:0;max-width:200px;">
+        <button class="btn btn-primary" onclick="openAddRecipeModal()">＋ Add Recipe</button>
+      </div>
+    </div>
+    <div id="recipes-grid" class="recipes-grid"></div>
+  </section>
+
+  <!-- MEAL PLANNER -->
+  <section class="view" id="view-meal-planner">
+    <div class="page-header">
+      <div>
+        <div class="page-title gradient-text">Meal Planner</div>
+        <div class="page-subtitle">Plan your week, build your list</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="generateShoppingFromWeek()">🛒 Week → Groceries</button>
+      </div>
+    </div>
+
+    <div class="view-tabs">
+      <button class="view-tab active" onclick="switchMealTab('planner',this)">Weekly Planner</button>
+      <button class="view-tab" onclick="switchMealTab('history',this)">Meal History</button>
+    </div>
+
+    <div id="meal-planner-content">
+      <div class="week-nav">
+        <button class="btn btn-secondary btn-sm" onclick="changeWeek(-1)">← Prev</button>
+        <div class="week-label" id="week-label"></div>
+        <button class="btn btn-secondary btn-sm" onclick="changeWeek(1)">Next →</button>
+        <button class="btn btn-ghost btn-sm" onclick="goToCurrentWeek()">Today</button>
+      </div>
+      <div id="meal-grid" class="meal-grid"></div>
+    </div>
+
+    <div id="meal-history-content" style="display:none;">
+      <div id="meal-history-list"></div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="view" id="view-history">
+    <div class="page-header">
+      <div>
+        <div class="page-title gradient-text">Shopping History</div>
+        <div class="page-subtitle">Every trip, every item — all saved</div>
+      </div>
+      <div class="page-actions">
+        <input type="text" class="search-bar" id="history-search" placeholder="🔍  Search items…" oninput="renderHistory()" style="margin:0;max-width:220px;">
+      </div>
+    </div>
+    <div id="history-stats" class="stats-row"></div>
+    <div class="history-filters" id="history-filters"></div>
+    <div id="history-list"></div>
+  </section>
+
+</main>
+
+<!-- ============================== MOBILE NAV ============================== -->
+<nav class="mobile-nav">
+  <button class="mobile-nav-item active" onclick="navigate('dashboard')" id="mnav-dashboard">
+    <span class="mobile-nav-icon">◉</span>Home
+  </button>
+  <button class="mobile-nav-item" onclick="navigate('lists')" id="mnav-lists">
+    <span class="mobile-nav-icon">🛒</span>Lists
+  </button>
+  <button class="mobile-nav-item" onclick="navigate('recipes')" id="mnav-recipes">
+    <span class="mobile-nav-icon">🍳</span>Recipes
+  </button>
+  <button class="mobile-nav-item" onclick="navigate('meal-planner')" id="mnav-meal-planner">
+    <span class="mobile-nav-icon">📅</span>Meals
+  </button>
+  <button class="mobile-nav-item" onclick="navigate('history')" id="mnav-history">
+    <span class="mobile-nav-icon">🕐</span>History
+  </button>
+</nav>
+
+<!-- ============================== MODALS ============================== -->
+<div id="modal-overlay" class="modal-overlay" style="display:none;" onclick="closeModalOnOverlay(event)">
+
+  <!-- Add Module -->
+  <div class="modal" id="modal-add-module" style="display:none;">
+    <div class="modal-title">＋ New Module</div>
+    <div class="form-group">
+      <label class="form-label">Module Name</label>
+      <input type="text" class="form-input" id="module-name-input" placeholder="e.g. Baby Supplies">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Icon</label>
+      <div class="icon-grid" id="module-icon-grid"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Color</label>
+      <div class="color-grid" id="module-color-grid"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveNewModule()">Create Module</button>
+    </div>
+  </div>
+
+  <!-- Add / Edit Recipe -->
+  <div class="modal modal-lg" id="modal-add-recipe" style="display:none;">
+    <div class="modal-title" id="recipe-modal-title">＋ New Recipe</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Recipe Name</label>
+        <input type="text" class="form-input" id="recipe-name-input" placeholder="e.g. Spaghetti Bolognese">
+      </div>
+      <div class="form-group" style="max-width:120px;">
+        <label class="form-label">Servings</label>
+        <input type="number" class="form-input" id="recipe-servings-input" placeholder="4" min="1">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes / Instructions</label>
+      <textarea class="form-input" id="recipe-notes-input" rows="3" placeholder="Cooking notes, method, or tips…"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Ingredients</label>
+      <div class="ingredients-list" id="recipe-ingredients-list"></div>
+      <button class="btn btn-secondary btn-sm" onclick="addIngredientRow()">＋ Add Ingredient</button>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveRecipe()">Save Recipe</button>
+    </div>
+  </div>
+
+  <!-- Recipe Detail -->
+  <div class="modal modal-lg" id="modal-recipe-detail" style="display:none;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;gap:12px;">
+      <div class="modal-title" id="detail-recipe-name" style="margin-bottom:0;flex:1;"></div>
+      <div style="display:flex;gap:7px;flex-shrink:0;">
+        <button class="btn btn-secondary btn-sm" onclick="editRecipeFromDetail()">✏️ Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteRecipeFromDetail()">🗑</button>
+      </div>
+    </div>
+    <div class="recipe-card-meta" id="detail-recipe-meta" style="margin-bottom:12px;"></div>
+    <div id="detail-recipe-notes" style="font-size:13px;color:var(--text-2);margin-bottom:14px;line-height:1.7;white-space:pre-wrap;"></div>
+    <div style="font-size:11px;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Ingredients</div>
+    <div class="recipe-ingredients-view" id="detail-recipe-ingredients"></div>
+    <div class="add-to-list-controls">
+      <div style="font-size:13px;font-weight:700;margin-bottom:12px;">🛒 Add Ingredients to Shopping List</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+        <div class="form-group" style="margin:0;flex:1;min-width:120px;">
+          <label class="form-label">Servings</label>
+          <input type="number" class="form-input" id="add-to-list-servings" value="4" min="1">
+        </div>
+        <div class="form-group" style="margin:0;flex:1;min-width:150px;">
+          <label class="form-label">Add to List</label>
+          <select class="form-input" id="add-to-list-module"></select>
+        </div>
+        <button class="btn btn-primary" onclick="addRecipeToList()">Add to List</button>
+      </div>
+    </div>
+    <div class="form-actions" style="margin-top:14px;">
+      <button class="btn btn-secondary" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+
+  <!-- Assign Meal -->
+  <div class="modal" id="modal-assign-meal" style="display:none;">
+    <div class="modal-title">📅 Assign Meal</div>
+    <div id="assign-meal-day-label" style="font-size:13px;color:var(--text-2);margin-bottom:16px;"></div>
+    <div class="form-group">
+      <label class="form-label">Choose Recipe</label>
+      <select class="form-input" id="assign-meal-recipe"></select>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAssignedMeal()">Assign</button>
+    </div>
+  </div>
+
+  <!-- Shopping Done -->
+  <div class="modal" id="modal-shopping-done" style="display:none;">
+    <div class="modal-title">🎉 Trip Complete!</div>
+    <div id="shopping-done-summary" style="margin-bottom:16px;font-size:14px;color:var(--text-2);line-height:1.7;"></div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Keep Shopping</button>
+      <button class="btn btn-primary" onclick="confirmFinishShopping()">✓ Save & Finish</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ============================================================
+//  STATE MANAGEMENT
+// ============================================================
+
+const STORAGE_KEY = 'shopkit_v1';
+
+const MODULE_ICONS = ['🛒','🏠','🎁','✨','👶','🐾','🧴','💊','📚','🎮','🌿','🍕','🍷','🧹','🔧','👗','🎨','🏋️','🚗','💻','🧸','🌸','🎪','🏕️','🐠'];
+const MODULE_COLORS = ['#22d3a5','#4da6ff','#ff6b9d','#a855f7','#fbbf24','#f87171','#34d399','#818cf8','#fb923c','#38bdf8','#e879f9','#84cc16'];
+
+const DEFAULT_STATE = {
+  modules: [
+    { id: 'groceries', name: 'Groceries',  icon: '🛒', color: '#22d3a5' },
+    { id: 'home',      name: 'Home Goods', icon: '🏠', color: '#4da6ff' },
+    { id: 'gifts',     name: 'Gifts',      icon: '🎁', color: '#ff6b9d' },
+    { id: 'wishlist',  name: 'Wish List',  icon: '✨', color: '#a855f7' },
+  ],
+  lists: { groceries: [], home: [], gifts: [], wishlist: [] },
+  recipes: [],
+  mealPlan: {},   // { "2026-W16": { "0": recipeId, ... } }
+  history: [],    // [ { id, date, moduleId, moduleName, moduleColor, items } ]
+};
+
+let state = loadState();
+let currentView     = 'dashboard';
+let currentModuleId = state.modules[0]?.id || 'groceries';
+let shoppingModuleId = null;
+let currentWeekOffset = 0;
+let editingRecipeId  = null;
+let detailRecipeId   = null;
+let assigningDay     = null;
+let selectedModuleColor = MODULE_COLORS[0];
+let selectedModuleIcon  = MODULE_ICONS[0];
+let historyFilter = 'all';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return clone(DEFAULT_STATE);
+    const s = JSON.parse(raw);
+    if (!s.mealPlan)  s.mealPlan  = {};
+    if (!s.history)   s.history   = [];
+    if (!s.recipes)   s.recipes   = [];
+    if (!s.lists)     s.lists     = {};
+    if (!s.modules)   s.modules   = DEFAULT_STATE.modules;
+    s.modules.forEach(m => { if (!s.lists[m.id]) s.lists[m.id] = []; });
+    return s;
+  } catch(e) { return clone(DEFAULT_STATE); }
+}
+
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function clone(o)    { return JSON.parse(JSON.stringify(o)); }
+
+// ============================================================
+//  NAVIGATION
+// ============================================================
+
+function navigate(view, moduleId = null) {
+  document.querySelectorAll('.view, .shopping-mode-view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item, .mobile-nav-item').forEach(el => el.classList.remove('active'));
+
+  currentView = view;
+
+  if (view === 'lists') {
+    if (moduleId) currentModuleId = moduleId;
+    document.getElementById('view-lists').classList.add('active');
+    document.getElementById('mnav-lists')?.classList.add('active');
+    renderListView();
+  } else if (view === 'shopping-mode') {
+    document.getElementById('view-shopping-mode').classList.add('active');
+    renderShoppingMode();
+  } else {
+    const el = document.getElementById('view-' + view);
+    if (el) el.classList.add('active');
+    const nav = document.getElementById('nav-' + view);
+    if (nav) nav.classList.add('active');
+    const mnav = document.getElementById('mnav-' + view);
+    if (mnav) mnav.classList.add('active');
+    if (view === 'dashboard')    renderDashboard();
+    if (view === 'recipes')      renderRecipes();
+    if (view === 'meal-planner') renderMealPlanner();
+    if (view === 'history')      renderHistory();
+  }
+}
+
+// ============================================================
+//  SIDEBAR NAV
+// ============================================================
+
+function renderNav() {
+  const container = document.getElementById('module-nav-items');
+  container.innerHTML = '';
+  state.modules.forEach(mod => {
+    const count = (state.lists[mod.id] || []).filter(i => !i.checked).length;
+    const isActive = currentModuleId === mod.id && currentView === 'lists';
+    const btn = document.createElement('button');
+    btn.className = 'nav-item' + (isActive ? ' active' : '');
+    btn.id = 'nav-' + mod.id;
+    if (isActive) btn.style.setProperty('--active-color', mod.color);
+    btn.innerHTML = `
+      <span class="nav-icon" style="color:${mod.color}">${mod.icon}</span>
+      <span style="flex:1;">${esc(mod.name)}</span>
+      ${count > 0 ? `<span class="nav-badge">${count}</span>` : ''}
+    `;
+    if (isActive) btn.style.borderLeft = `3px solid ${mod.color}`;
+    btn.onclick = () => navigate('lists', mod.id);
+    container.appendChild(btn);
+  });
+}
+
+// ============================================================
+//  DASHBOARD
+// ============================================================
+
+function renderDashboard() {
+  renderNav();
+  document.getElementById('nav-dashboard').classList.add('active');
+  document.getElementById('mnav-dashboard')?.classList.add('active');
+
+  const h = new Date().getHours();
+  const greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('dash-subtitle').textContent = `${greet}! Here's your shopping overview.`;
+
+  // Module cards
+  const cards = document.getElementById('dash-module-cards');
+  cards.innerHTML = state.modules.map(mod => {
+    const items   = state.lists[mod.id] || [];
+    const pending = items.filter(i => !i.checked).length;
+    const done    = items.filter(i =>  i.checked).length;
+    return `
+      <div class="module-card" style="--module-color:${mod.color}" onclick="navigate('lists','${mod.id}')">
+        <div class="module-card-header">
+          <div class="module-card-icon">${mod.icon}</div>
+          <div class="module-card-name">${esc(mod.name)}</div>
+        </div>
+        <div class="module-card-count">${pending}</div>
+        <div class="module-card-label">${pending === 1 ? 'item' : 'items'} pending${done ? ` · ${done} checked` : ''}</div>
+      </div>`;
+  }).join('');
+
+  // Recent trips
+  const actContainer = document.getElementById('dash-activity');
+  const recent = [...state.history].reverse().slice(0, 5);
+  if (recent.length === 0) {
+    actContainer.innerHTML = emptyState('🕐', 'No shopping trips yet', 'Complete a trip in Shop Mode to see history');
+  } else {
+    actContainer.innerHTML = recent.map(e => `
+      <div class="activity-item">
+        <div class="activity-dot" style="background:${e.moduleColor}"></div>
+        <div>
+          <div style="font-size:13px;font-weight:600;">${esc(e.moduleName)}</div>
+          <div style="font-size:11px;color:var(--text-3);">${e.items.length} item${e.items.length !== 1 ? 's' : ''}</div>
+        </div>
+        <div class="activity-meta">${fmtDate(e.date)}</div>
+      </div>`).join('');
+  }
+
+  // This week's meals
+  const mealsContainer = document.getElementById('dash-meals');
+  const wk = getWeekKey(0);
+  const wkPlan = state.mealPlan[wk] || {};
+  const dayNames = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const todayIdx = getDayIdx();
+  const assigned = Object.entries(wkPlan)
+    .map(([di, rid]) => ({ di: +di, recipe: state.recipes.find(r => r.id === rid) }))
+    .filter(x => x.recipe)
+    .sort((a,b) => a.di - b.di);
+
+  if (assigned.length === 0) {
+    mealsContainer.innerHTML = emptyState('📅', 'No meals planned this week', 'Head to Meal Planner to schedule dinners');
+  } else {
+    mealsContainer.innerHTML = assigned.map(({ di, recipe }) => `
+      <div class="activity-item" style="${di === todayIdx ? 'border-color:rgba(34,211,165,.4);' : ''}">
+        <div style="font-size:12px;font-weight:700;min-width:30px;color:var(--text-2);font-family:'JetBrains Mono',monospace;">${dayNames[di]}</div>
+        <div style="font-size:13px;">${esc(recipe.name)}</div>
+        ${di === todayIdx ? '<div class="activity-meta" style="color:#22d3a5;">TODAY</div>' : ''}
+      </div>`).join('');
+  }
+}
+
+// ============================================================
+//  LIST VIEW
+// ============================================================
+
+function renderListView() {
+  renderNav();
+  document.getElementById('mnav-lists')?.classList.add('active');
+
+  const mod = state.modules.find(m => m.id === currentModuleId);
+  if (!mod) return;
+
+  document.getElementById('list-view-title').textContent = mod.name;
+  const cnt = (state.lists[mod.id] || []).filter(i => !i.checked).length;
+  document.getElementById('list-view-subtitle').textContent = `${cnt} item${cnt !== 1 ? 's' : ''} pending`;
+
+  // Tabs
+  const tabs = document.getElementById('module-tabs');
+  tabs.innerHTML = state.modules.map(m => `
+    <button class="module-tab ${m.id === currentModuleId ? 'active' : ''}"
+      style="--module-color:${m.color}"
+      onclick="currentModuleId='${m.id}';renderListView()">
+      ${m.icon} ${esc(m.name)}
+    </button>`).join('');
+
+  document.getElementById('add-item-form').style.borderColor = mod.color + '55';
+  document.getElementById('new-item-name').onkeydown = e => { if (e.key === 'Enter') addItem(); };
+
+  renderList();
+}
+
+function renderList() {
+  const mod = state.modules.find(m => m.id === currentModuleId);
+  if (!mod) return;
+  const container = document.getElementById('shopping-list-container');
+  let items = state.lists[currentModuleId] || [];
+  const q = (document.getElementById('list-search')?.value || '').toLowerCase();
+  if (q) items = items.filter(i => i.name.toLowerCase().includes(q) || (i.note||'').toLowerCase().includes(q));
+
+  if (items.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">${mod.icon}</div><h3>No items yet</h3><p>Add your first item to the ${esc(mod.name)} list above</p></div>`;
+    return;
+  }
+
+  const unchecked = items.filter(i => !i.checked);
+  const checked   = items.filter(i =>  i.checked);
+
+  let html = unchecked.map(i => itemHTML(i, mod)).join('');
+  if (checked.length > 0) {
+    html += `<div class="checked-divider">✓ ${checked.length} checked</div>`;
+    html += checked.map(i => itemHTML(i, mod)).join('');
+  }
+  container.innerHTML = html;
+}
+
+function itemHTML(item, mod) {
+  const qty = [item.qty, item.unit].filter(Boolean).join(' ');
+  return `
+    <div class="list-item ${item.checked ? 'checked' : ''}" style="--module-color:${mod.color}">
+      <button class="item-checkbox" onclick="toggleItem('${item.id}')">${item.checked ? '✓' : ''}</button>
+      <div class="item-info">
+        <div class="item-name">${esc(item.name)}</div>
+        ${qty   ? `<div class="item-meta">${esc(qty)}</div>` : ''}
+        ${item.note ? `<div class="item-note">${esc(item.note)}</div>` : ''}
+      </div>
+      <div class="item-actions">
+        <button class="item-action-btn del" onclick="deleteItem('${item.id}')" title="Delete">🗑</button>
+      </div>
+    </div>`;
+}
+
+function addItem() {
+  const name = document.getElementById('new-item-name').value.trim();
+  if (!name) return;
+  const item = {
+    id: uid(), name,
+    qty:  document.getElementById('new-item-qty').value.trim(),
+    unit: document.getElementById('new-item-unit').value,
+    note: document.getElementById('new-item-note').value.trim(),
+    checked: false, addedAt: new Date().toISOString()
+  };
+  if (!state.lists[currentModuleId]) state.lists[currentModuleId] = [];
+  state.lists[currentModuleId].unshift(item);
+  saveState();
+  ['new-item-name','new-item-qty','new-item-note'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('new-item-unit').value = '';
+  document.getElementById('new-item-name').focus();
+  renderList();
+  renderNav();
+  showToast('✓ Item added', 'success');
+}
+
+function toggleItem(itemId) {
+  const list = state.lists[currentModuleId] || [];
+  const item = list.find(i => i.id === itemId);
+  if (item) { item.checked = !item.checked; saveState(); renderList(); renderNav(); }
+}
+
+function deleteItem(itemId) {
+  state.lists[currentModuleId] = (state.lists[currentModuleId] || []).filter(i => i.id !== itemId);
+  saveState(); renderList(); renderNav();
+}
+
+function clearCheckedItems() {
+  const list = state.lists[currentModuleId] || [];
+  const cnt = list.filter(i => i.checked).length;
+  if (cnt === 0) { showToast('No checked items to clear', 'info'); return; }
+  state.lists[currentModuleId] = list.filter(i => !i.checked);
+  saveState(); renderList(); renderNav();
+  showToast(`✓ Cleared ${cnt} item${cnt > 1 ? 's' : ''}`, 'success');
+}
+
+// ============================================================
+//  SHOPPING MODE
+// ============================================================
+
+function startShoppingMode() {
+  const items = (state.lists[currentModuleId] || []).filter(i => !i.checked);
+  if (items.length === 0) { showToast('No unchecked items to shop for!', 'info'); return; }
+  shoppingModuleId = currentModuleId;
+  navigate('shopping-mode');
+}
+
+function renderShoppingMode() {
+  const mod = state.modules.find(m => m.id === shoppingModuleId);
+  if (!mod) return;
+  document.getElementById('sm-module-name').textContent = '🛒 ' + mod.name;
+
+  const items   = state.lists[shoppingModuleId] || [];
+  const checked = items.filter(i =>  i.checked).length;
+  const total   = items.length;
+  const pct     = total > 0 ? (checked / total * 100) : 0;
+  document.getElementById('sm-progress-fill').style.width = pct + '%';
+  document.getElementById('sm-progress-label').textContent = `${checked} of ${total} items`;
+
+  const list = document.getElementById('sm-list');
+  const unchecked = items.filter(i => !i.checked);
+  const chk       = items.filter(i =>  i.checked);
+
+  list.innerHTML = [...unchecked, ...chk].map(item => {
+    const qty = [item.qty, item.unit].filter(Boolean).join(' ');
+    return `
+      <div class="sm-item ${item.checked ? 'checked' : ''}" style="--module-color:${mod.color}" onclick="toggleSmItem('${item.id}')">
+        <div class="sm-checkbox">${item.checked ? '✓' : ''}</div>
+        <div style="flex:1;">
+          <div class="sm-item-name">${esc(item.name)}</div>
+          ${qty       ? `<div class="sm-item-meta">${esc(qty)}</div>` : ''}
+          ${item.note ? `<div class="sm-item-note">${esc(item.note)}</div>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function toggleSmItem(itemId) {
+  const list = state.lists[shoppingModuleId] || [];
+  const item = list.find(i => i.id === itemId);
+  if (item) { item.checked = !item.checked; saveState(); renderShoppingMode(); }
+}
+
+function exitShoppingMode() { navigate('lists', shoppingModuleId); }
+
+function finishShopping() {
+  const mod   = state.modules.find(m => m.id === shoppingModuleId);
+  const items = (state.lists[shoppingModuleId] || []).filter(i => i.checked);
+  if (items.length === 0) { showToast('Check off some items first!', 'info'); return; }
+  document.getElementById('shopping-done-summary').innerHTML =
+    `You checked off <strong>${items.length}</strong> item${items.length > 1 ? 's' : ''} from <strong>${esc(mod?.name)}</strong>.<br><br>
+     These items will be saved to your history and removed from the list.`;
+  openModal('modal-shopping-done');
+}
+
+function confirmFinishShopping() {
+  const mod   = state.modules.find(m => m.id === shoppingModuleId);
+  const items = state.lists[shoppingModuleId] || [];
+  const done  = items.filter(i => i.checked);
+
+  state.history.push({
+    id: uid(), date: new Date().toISOString(),
+    moduleId: shoppingModuleId,
+    moduleName:  mod?.name  || shoppingModuleId,
+    moduleColor: mod?.color || '#888',
+    items: done.map(i => ({ name: i.name, qty: i.qty, unit: i.unit }))
+  });
+
+  state.lists[shoppingModuleId] = items.filter(i => !i.checked);
+  saveState(); closeModal();
+  navigate('lists', shoppingModuleId);
+  showToast('🎉 Shopping trip saved!', 'success');
+}
+
+// ============================================================
+//  MODULES
+// ============================================================
+
+function openAddModuleModal() {
+  selectedModuleColor = MODULE_COLORS[0];
+  selectedModuleIcon  = MODULE_ICONS[0];
+  document.getElementById('module-name-input').value = '';
+
+  document.getElementById('module-icon-grid').innerHTML = MODULE_ICONS.map((icon, i) =>
+    `<div class="icon-option ${i===0?'selected':''}" onclick="selectModIcon('${icon}',this)">${icon}</div>`).join('');
+
+  document.getElementById('module-color-grid').innerHTML = MODULE_COLORS.map((c, i) =>
+    `<div class="color-swatch ${i===0?'selected':''}" style="background:${c}" onclick="selectModColor('${c}',this)"></div>`).join('');
+
+  openModal('modal-add-module');
+}
+
+function selectModIcon(icon, el) {
+  selectedModuleIcon = icon;
+  document.querySelectorAll('.icon-option').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function selectModColor(color, el) {
+  selectedModuleColor = color;
+  document.querySelectorAll('.color-swatch').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function saveNewModule() {
+  const name = document.getElementById('module-name-input').value.trim();
+  if (!name) { showToast('Please enter a module name', 'error'); return; }
+  const id = 'mod_' + Date.now();
+  state.modules.push({ id, name, icon: selectedModuleIcon, color: selectedModuleColor });
+  state.lists[id] = [];
+  saveState(); closeModal(); renderNav();
+  showToast(`✓ "${name}" module created!`, 'success');
+  navigate('lists', id);
+}
+
+// ============================================================
+//  RECIPES
+// ============================================================
+
+function renderRecipes() {
+  const q = (document.getElementById('recipe-search')?.value || '').toLowerCase();
+  let list = state.recipes;
+  if (q) list = list.filter(r =>
+    r.name.toLowerCase().includes(q) ||
+    (r.ingredients || []).some(i => i.name.toLowerCase().includes(q))
+  );
+
+  document.getElementById('recipes-label').textContent =
+    `${state.recipes.length} saved recipe${state.recipes.length !== 1 ? 's' : ''}`;
+
+  const grid = document.getElementById('recipes-grid');
+
+  if (list.length === 0) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-state-icon">🍳</div>
+      <h3>${q ? 'No matching recipes' : 'No recipes yet'}</h3>
+      <p>${q ? 'Try a different search term' : 'Add your first recipe to get started'}</p>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(r => {
+    const preview = (r.ingredients || []).slice(0, 4).map(i => i.name).join(', ');
+    const more    = (r.ingredients || []).length > 4 ? ` +${r.ingredients.length - 4} more` : '';
+    return `
+      <div class="recipe-card" onclick="openRecipeDetail('${r.id}')">
+        <div class="recipe-card-title">${esc(r.name)}</div>
+        <div class="recipe-card-meta">
+          <span>🍽 ${r.servings || 4} servings</span>
+          <span>🧪 ${(r.ingredients||[]).length} ingredients</span>
+        </div>
+        ${r.notes ? `<div class="recipe-card-ingredients" style="font-style:italic;margin-bottom:6px;">${esc(r.notes.substring(0,80))}${r.notes.length > 80 ? '…' : ''}</div>` : ''}
+        <div class="recipe-card-ingredients">${esc(preview)}${esc(more)}</div>
+        <div class="recipe-card-actions">
+          <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();openRecipeDetail('${r.id}')">🛒 Add to List</button>
+          <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();openAddRecipeModal('${r.id}')">✏️ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteRecipe('${r.id}')">🗑</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openAddRecipeModal(recipeId = null) {
+  editingRecipeId = recipeId;
+  const r = recipeId ? state.recipes.find(x => x.id === recipeId) : null;
+  document.getElementById('recipe-modal-title').textContent  = recipeId ? '✏️ Edit Recipe' : '＋ New Recipe';
+  document.getElementById('recipe-name-input').value         = r?.name || '';
+  document.getElementById('recipe-servings-input').value     = r?.servings || 4;
+  document.getElementById('recipe-notes-input').value        = r?.notes || '';
+  const ingList = document.getElementById('recipe-ingredients-list');
+  ingList.innerHTML = '';
+  (r?.ingredients || [{ name:'', qty:'', unit:'' }]).forEach(ing => addIngredientRow(ing));
+  openModal('modal-add-recipe');
+}
+
+function addIngredientRow(ing = {}) {
+  const row = document.createElement('div');
+  row.className = 'ingredient-row';
+  row.innerHTML = `
+    <input class="ing-name" type="text" placeholder="Ingredient" value="${esc(ing.name||'')}">
+    <input class="ing-qty"  type="text" placeholder="Qty"        value="${esc(ing.qty||'')}">
+    <input class="ing-unit" type="text" placeholder="Unit"       value="${esc(ing.unit||'')}">
+    <button class="btn btn-ghost btn-sm" onclick="this.parentElement.remove()" style="color:#ff4d6d;">✕</button>
+  `;
+  document.getElementById('recipe-ingredients-list').appendChild(row);
+}
+
+function saveRecipe() {
+  const name = document.getElementById('recipe-name-input').value.trim();
+  if (!name) { showToast('Recipe name is required', 'error'); return; }
+
+  const ingredients = [];
+  document.querySelectorAll('#recipe-ingredients-list .ingredient-row').forEach(row => {
+    const n = row.querySelector('.ing-name').value.trim();
+    if (n) ingredients.push({ name: n, qty: row.querySelector('.ing-qty').value.trim(), unit: row.querySelector('.ing-unit').value.trim() });
+  });
+
+  const data = {
+    name,
+    servings:    parseInt(document.getElementById('recipe-servings-input').value) || 4,
+    notes:       document.getElementById('recipe-notes-input').value.trim(),
+    ingredients
+  };
+
+  if (editingRecipeId) {
+    const idx = state.recipes.findIndex(r => r.id === editingRecipeId);
+    if (idx >= 0) state.recipes[idx] = { ...state.recipes[idx], ...data };
+  } else {
+    state.recipes.push({ id: uid(), createdAt: new Date().toISOString(), ...data });
+  }
+
+  saveState(); closeModal(); renderRecipes();
+  showToast('✓ Recipe saved!', 'success');
+}
+
+function deleteRecipe(recipeId) {
+  if (!confirm('Delete this recipe?')) return;
+  state.recipes = state.recipes.filter(r => r.id !== recipeId);
+  // Clean from meal plan
+  Object.keys(state.mealPlan).forEach(wk =>
+    Object.keys(state.mealPlan[wk]).forEach(d => {
+      if (state.mealPlan[wk][d] === recipeId) delete state.mealPlan[wk][d];
+    })
+  );
+  saveState(); renderRecipes();
+  showToast('Recipe deleted', 'success');
+}
+
+function openRecipeDetail(recipeId) {
+  detailRecipeId = recipeId;
+  const r = state.recipes.find(x => x.id === recipeId);
+  if (!r) return;
+
+  document.getElementById('detail-recipe-name').textContent = r.name;
+  document.getElementById('detail-recipe-meta').innerHTML =
+    `<span>🍽 ${r.servings} servings</span><span>🧪 ${(r.ingredients||[]).length} ingredients</span>`;
+
+  const notesEl = document.getElementById('detail-recipe-notes');
+  notesEl.textContent = r.notes || '';
+  notesEl.style.display = r.notes ? 'block' : 'none';
+
+  document.getElementById('detail-recipe-ingredients').innerHTML =
+    (r.ingredients || []).map(ing => `
+      <div class="recipe-ing-item">
+        <span class="recipe-ing-qty">${[ing.qty, ing.unit].filter(Boolean).join(' ') || '—'}</span>
+        <span>${esc(ing.name)}</span>
+      </div>`).join('');
+
+  const modSel = document.getElementById('add-to-list-module');
+  modSel.innerHTML = state.modules.map(m => `<option value="${m.id}">${m.icon} ${esc(m.name)}</option>`).join('');
+  document.getElementById('add-to-list-servings').value = r.servings || 4;
+
+  openModal('modal-recipe-detail');
+}
+
+function editRecipeFromDetail()   { closeModal(); setTimeout(() => openAddRecipeModal(detailRecipeId), 60); }
+function deleteRecipeFromDetail() { closeModal(); setTimeout(() => deleteRecipe(detailRecipeId), 60); }
+
+function addRecipeToList() {
+  const r = state.recipes.find(x => x.id === detailRecipeId);
+  if (!r) return;
+  const targetId  = document.getElementById('add-to-list-module').value;
+  const servings  = parseFloat(document.getElementById('add-to-list-servings').value) || (r.servings || 4);
+  const scale     = servings / (r.servings || 4);
+
+  if (!state.lists[targetId]) state.lists[targetId] = [];
+
+  r.ingredients.forEach(ing => {
+    const scaledQty = ing.qty ? (parseFloat(ing.qty) * scale).toFixed(2).replace(/\.?0+$/, '') : '';
+    state.lists[targetId].push({
+      id: uid(), name: ing.name, qty: scaledQty, unit: ing.unit,
+      note: `from: ${r.name}`, checked: false, addedAt: new Date().toISOString()
+    });
+  });
+
+  saveState(); closeModal();
+  const modName = state.modules.find(m => m.id === targetId)?.name || targetId;
+  showToast(`✓ Added ${r.ingredients.length} ingredients to ${modName}`, 'success');
+  navigate('lists', targetId);
+}
+
+// ============================================================
+//  MEAL PLANNER
+// ============================================================
+
+function getWeekKey(offset = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset * 7);
+  const yr  = d.getFullYear();
+  const soy = new Date(yr, 0, 1);
+  const wk  = Math.ceil(((d - soy) / 86400000 + soy.getDay() + 1) / 7);
+  return `${yr}-W${String(wk).padStart(2,'0')}`;
+}
+
+function getWeekDates(offset = 0) {
+  const d   = new Date();
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1) + offset * 7;
+  const mon = new Date(d.setDate(diff));
+  return Array.from({ length: 7 }, (_, i) => {
+    const dt = new Date(mon);
+    dt.setDate(mon.getDate() + i);
+    return dt;
+  });
+}
+
+function getDayIdx() {
+  const d = new Date().getDay();
+  return d === 0 ? 6 : d - 1;
+}
+
+function renderMealPlanner() {
+  const wk    = getWeekKey(currentWeekOffset);
+  const dates = getWeekDates(currentWeekOffset);
+  const dayNames = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const todayStr = new Date().toDateString();
+
+  const s = dates[0], e = dates[6];
+  document.getElementById('week-label').textContent =
+    `${fmtDateShort(s)} — ${fmtDateShort(e)}`;
+
+  const wkPlan = state.mealPlan[wk] || {};
+  document.getElementById('meal-grid').innerHTML = dayNames.map((dn, i) => {
+    const date    = dates[i];
+    const isToday = date.toDateString() === todayStr;
+    const rid     = wkPlan[i];
+    const recipe  = rid ? state.recipes.find(r => r.id === rid) : null;
+
+    return `
+      <div class="meal-day${isToday ? ' today' : ''}">
+        <div class="meal-day-label">${dn}</div>
+        <div class="meal-day-date">${date.getDate()}</div>
+        <div class="meal-slot">
+          ${recipe
+            ? `<div class="meal-assigned" onclick="openRecipeDetail('${recipe.id}')">
+                 ${esc(recipe.name)}
+                 <button class="meal-assigned-remove" onclick="event.stopPropagation();removeMeal('${wk}',${i})">✕</button>
+               </div>`
+            : `<button class="meal-add-btn" onclick="openAssignMealModal('${wk}',${i},'${dn} ${date.getDate()}')">＋ Add meal</button>`
+          }
+        </div>
+      </div>`;
+  }).join('');
+
+  renderMealHistory();
+}
+
+function changeWeek(dir) { currentWeekOffset += dir; renderMealPlanner(); }
+function goToCurrentWeek() { currentWeekOffset = 0; renderMealPlanner(); }
+
+function openAssignMealModal(wk, dayIdx, label) {
+  if (state.recipes.length === 0) { showToast('Add some recipes first!', 'info'); return; }
+  assigningDay = { wk, dayIdx };
+  document.getElementById('assign-meal-day-label').textContent = `Assigning meal for ${label}`;
+  document.getElementById('assign-meal-recipe').innerHTML =
+    state.recipes.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+  openModal('modal-assign-meal');
+}
+
+function saveAssignedMeal() {
+  if (!assigningDay) return;
+  const { wk, dayIdx } = assigningDay;
+  if (!state.mealPlan[wk]) state.mealPlan[wk] = {};
+  state.mealPlan[wk][dayIdx] = document.getElementById('assign-meal-recipe').value;
+  saveState(); closeModal(); renderMealPlanner();
+  showToast('✓ Meal assigned!', 'success');
+}
+
+function removeMeal(wk, dayIdx) {
+  if (state.mealPlan[wk]) { delete state.mealPlan[wk][dayIdx]; saveState(); renderMealPlanner(); }
+}
+
+function generateShoppingFromWeek() {
+  const wk     = getWeekKey(currentWeekOffset);
+  const wkPlan = state.mealPlan[wk] || {};
+  const rids   = Object.values(wkPlan).filter(Boolean);
+  if (rids.length === 0) { showToast('No meals planned this week', 'info'); return; }
+
+  const grocId = state.modules.find(m => m.id === 'groceries')?.id || state.modules[0]?.id;
+  if (!grocId) { showToast('No grocery module found', 'error'); return; }
+  if (!state.lists[grocId]) state.lists[grocId] = [];
+
+  let added = 0;
+  rids.forEach(rid => {
+    const r = state.recipes.find(x => x.id === rid);
+    if (!r) return;
+    r.ingredients.forEach(ing => {
+      state.lists[grocId].push({
+        id: uid(), name: ing.name, qty: ing.qty, unit: ing.unit,
+        note: `from: ${r.name}`, checked: false, addedAt: new Date().toISOString()
+      });
+      added++;
+    });
+  });
+
+  saveState();
+  const modName = state.modules.find(m => m.id === grocId)?.name;
+  showToast(`✓ Added ${added} ingredients to ${modName}`, 'success');
+  navigate('lists', grocId);
+}
+
+function switchMealTab(tab, el) {
+  document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('meal-planner-content').style.display = tab === 'planner' ? 'block' : 'none';
+  document.getElementById('meal-history-content').style.display = tab === 'history' ? 'block' : 'none';
+}
+
+function renderMealHistory() {
+  const container = document.getElementById('meal-history-list');
+  const weeks = Object.keys(state.mealPlan).sort().reverse();
+
+  if (weeks.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📅</div><h3>No meal history yet</h3><p>Past meal plans will appear here as weeks go by</p></div>`;
+    return;
+  }
+
+  const dayNames = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  container.innerHTML = weeks.map(wk => {
+    const plan  = state.mealPlan[wk];
+    const meals = Object.entries(plan)
+      .map(([d, rid]) => {
+        const r = state.recipes.find(x => x.id === rid);
+        return r ? `${dayNames[+d]}: ${r.name}` : null;
+      }).filter(Boolean);
+
+    return `
+      <div class="meal-history-item">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-2);min-width:90px;">${wk}</div>
+        <div>
+          <div style="font-size:13px;font-weight:600;margin-bottom:4px;">${meals.length} meal${meals.length !== 1 ? 's' : ''} planned</div>
+          <div style="font-size:12px;color:var(--text-3);">${meals.join(' · ')}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ============================================================
+//  HISTORY
+// ============================================================
+
+function renderHistory() {
+  const total   = state.history.length;
+  const totItems = state.history.reduce((s, e) => s + e.items.length, 0);
+  const unique  = new Set(state.history.flatMap(e => e.items.map(i => i.name.toLowerCase()))).size;
+
+  document.getElementById('history-stats').innerHTML = `
+    <div class="stat-chip"><div class="stat-value">${total}</div><div class="stat-label">Shopping Trips</div></div>
+    <div class="stat-chip"><div class="stat-value">${totItems}</div><div class="stat-label">Items Purchased</div></div>
+    <div class="stat-chip"><div class="stat-value">${unique}</div><div class="stat-label">Unique Items</div></div>
+  `;
+
+  // Filters
+  const modIds = [...new Set(state.history.map(e => e.moduleId))];
+  document.getElementById('history-filters').innerHTML = `
+    <button class="filter-chip ${historyFilter==='all'?'active':''}" onclick="setHistoryFilter('all')">All</button>
+    ${modIds.map(mid => {
+      const mod = state.modules.find(m => m.id === mid);
+      const act = historyFilter === mid;
+      return `<button class="filter-chip ${act?'active':''}"
+        style="${act ? `background:${mod?.color}22;color:${mod?.color};border-color:${mod?.color}55;` : ''}"
+        onclick="setHistoryFilter('${mid}')">${mod?.icon||'📦'} ${esc(mod?.name||mid)}</button>`;
+    }).join('')}
+  `;
+
+  const q = (document.getElementById('history-search')?.value || '').toLowerCase();
+  let entries = [...state.history].reverse();
+  if (historyFilter !== 'all') entries = entries.filter(e => e.moduleId === historyFilter);
+  if (q) entries = entries.filter(e =>
+    e.items.some(i => i.name.toLowerCase().includes(q)) ||
+    e.moduleName.toLowerCase().includes(q)
+  );
+
+  const list = document.getElementById('history-list');
+  if (entries.length === 0) {
+    list.innerHTML = `<div class="empty-state">
+      <div class="empty-state-icon">🕐</div>
+      <h3>${q||historyFilter!=='all' ? 'No matching entries' : 'No shopping history yet'}</h3>
+      <p>${q||historyFilter!=='all' ? 'Try adjusting your filters' : 'Complete a shopping trip to see history here'}</p>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = entries.map(e => {
+    const mod   = state.modules.find(m => m.id === e.moduleId);
+    const color = e.moduleColor || mod?.color || '#888';
+    return `
+      <div class="history-entry">
+        <div class="history-entry-header" onclick="toggleHistEntry('${e.id}')">
+          <span class="history-module-tag" style="background:${color}22;color:${color};">${esc(e.moduleName)}</span>
+          <div class="history-date">${fmtDateTime(e.date)}</div>
+          <div class="history-count">${e.items.length} item${e.items.length!==1?'s':''} ▾</div>
+        </div>
+        <div class="history-entry-body" id="hb-${e.id}">
+          <div class="history-items-grid">
+            ${e.items.map(i => `<span class="history-item-chip">${i.qty?`${i.qty}${i.unit?' '+i.unit:''} `:''}${esc(i.name)}</span>`).join('')}
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function toggleHistEntry(id) {
+  document.getElementById('hb-' + id)?.classList.toggle('open');
+}
+
+function setHistoryFilter(f) { historyFilter = f; renderHistory(); }
+
+// ============================================================
+//  MODALS
+// ============================================================
+
+function openModal(id) {
+  document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+  document.getElementById(id).style.display = 'block';
+  document.getElementById('modal-overlay').style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').style.display = 'none';
+  document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+}
+
+function closeModalOnOverlay(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+// ============================================================
+//  TOAST
+// ============================================================
+
+function showToast(msg, type = 'success') {
+  const c  = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  c.appendChild(el);
+  setTimeout(() => {
+    el.style.animation = 'slideIn 0.2s ease reverse';
+    setTimeout(() => el.remove(), 220);
+  }, 2600);
+}
+
+// ============================================================
+//  EXPORT
+// ============================================================
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = `shopkit-${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('✓ Data exported!', 'success');
+}
+
+// ============================================================
+//  UTILS
+// ============================================================
+
+function uid()  { return Date.now().toString(36) + Math.random().toString(36).substr(2,6); }
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function fmtDate(iso) {
+  const d = new Date(iso), now = new Date(), diff = now - d;
+  if (diff < 86400000)  return 'Today';
+  if (diff < 172800000) return 'Yesterday';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function fmtDateTime(iso) {
+  return new Date(iso).toLocaleDateString('en-US',
+    { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function fmtDateShort(d) {
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function emptyState(icon, h, p) {
+  return `<div class="empty-state" style="padding:28px 0;text-align:left;">
+    <div class="empty-state-icon" style="font-size:26px;">${icon}</div>
+    <h3 style="font-size:14px;">${h}</h3>
+    <p>${p}</p>
+  </div>`;
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+navigate('dashboard');
+</script>
+</body>
+</html>
